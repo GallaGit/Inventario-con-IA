@@ -1,0 +1,5 @@
+.env
+
+# PYcache files
+__pycache__/
+

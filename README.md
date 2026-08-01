@@ -89,14 +89,77 @@ Para evitar ambigüedad antes de implementar, esta documentación parte de estos
 - Se trabajará con Python usando uv como gestor principal del entorno.
 - El proveedor LLM será Groq.
 - El modelo inicial será llama-3.1-8b-instant.
-- La persistencia mínima incluirá products.csv, movements.csv y conversation_log.csv.
+- La persistencia mínima de esta entrega incluye products.csv y conversation_log.csv.
 - No se permitirá stock negativo.
 - Cada producto tendrá nombre, cantidad, unidad de medida y umbral de stock bajo.
 
-## Estado actual del repositorio
+## Implementación actual
 
-Ahora mismo el repositorio está en fase de preparación. La documentación define el contrato del sistema antes de pasar a la implementación para no duplicar trabajo cuando llegue la guía exacta de la academia.
+Se implementó la base funcional evaluable:
 
-## Siguiente paso natural
+- API FastAPI en [api/app.py](api/app.py)
+- Agente en CLI con loop manual en [agent.py](agent.py)
+- Persistencia de inventario en data/products.csv
+- Registro append-only de conversación en data/conversation_log.csv
 
-Cuando compartas la guía técnica o la rúbrica final de la academia, esta documentación se puede ajustar y luego convertir en implementación sin rehacer la estructura base.
+## Endpoints de la API
+
+- GET /inventory: lista completa de productos.
+- POST /inventory: crea producto con name, quantity, unit.
+- PATCH /inventory/{product_id}: actualiza stock por delta positivo o negativo.
+- GET /inventory/alerts: devuelve productos por debajo de threshold, default 10.
+- GET /health: comprobación de salud de la API.
+
+## Cómo ejecutar
+
+La API debe iniciarse antes del agente.
+
+1. Preparar entorno e instalar dependencias:
+
+```bash
+cd /workspaces/Inventario-con-IA
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+2. Configurar variables de entorno:
+
+```bash
+cp .env.example .env
+```
+
+Edita .env y define GROQ_API_KEY con tu clave real.
+
+3. Arrancar la API en una terminal:
+
+```bash
+cd /workspaces/Inventario-con-IA
+source .venv/bin/activate
+uvicorn api.app:app --reload --host 127.0.0.1 --port 8000
+```
+
+4. Arrancar el agente en otra terminal:
+
+```bash
+cd /workspaces/Inventario-con-IA
+source .venv/bin/activate
+set -a && source .env && set +a
+python agent.py
+```
+
+## Ejemplo de interacción multi paso
+
+- Usuario: Acaban de llegar 30 unidades de leche de avena.
+- Agente: usa tool de alta o actualización según el contexto y confirma el nuevo stock.
+- Usuario: Ahora dime qué está por agotarse.
+- Agente: llama a alertas y responde con la lista de bajo stock.
+
+## Criterios técnicos cubiertos
+
+- Bucle del agente implementado manualmente en Python puro.
+- Tools definidas con name, description y parameters tipados.
+- Historial de mensajes mantenido en memoria durante la sesión.
+- Resultados de tools inyectados en el contexto antes de cada iteración siguiente.
+- Registro append-only en CSV con actor, message, tool_call, timestamp.
+- Sin uso de frameworks de agentes como LangChain, LlamaIndex o AutoGen.
